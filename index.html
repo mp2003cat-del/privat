@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GOLDEN TG APP</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --accent: #ff0000;
+            --card: #161616;
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0; padding: 0;
+            overflow-x: hidden;
+            -webkit-user-select: none;
+        }
+
+        /* ПРЕЛОАДЕР */
+        #loader {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background:#000; z-index:9999; display:flex; flex-direction:column;
+            justify-content:center; align-items:center; transition: 0.5s;
+        }
+
+        /* ХАБ ВЫБОРА */
+        #hub-screen {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background:#000; z-index:1000; display:flex; flex-direction:column;
+            justify-content:center; align-items:center; gap:20px;
+        }
+
+        .hub-btn {
+            width: 80%; padding: 30px; border-radius: 20px; border: 2px solid #333;
+            text-align:center; font-weight:900; font-size: 1.4rem; transition: 0.3s;
+        }
+        .h-sensey { border-color: #ff0000; color: #ff0000; box-shadow: 0 0 15px rgba(255,0,0,0.3); }
+        .h-moki { border-color: #00ff00; color: #00ff00; box-shadow: 0 0 20px rgba(0,255,0,0.5); text-shadow: 0 0 10px #00ff00; }
+
+        /* ШАПКА */
+        header {
+            padding: 20px; text-align: center;
+            background: linear-gradient(180deg, #1a1a1a 0%, #000 100%);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .anim-title {
+            font-size: 1.8rem; font-weight: 900; text-transform: uppercase;
+            background: linear-gradient(-225deg, #fff 0%, var(--accent) 50%, #fff 100%);
+            background-size: 200% auto; -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; animation: t-clip 3s linear infinite;
+        }
+        @keyframes t-clip { to { background-position: 200% center; } }
+
+        /* НАВИГАЦИЯ */
+        nav {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+            padding: 10px; background: #111; position: sticky; top:0; z-index:100;
+        }
+
+        .n-btn {
+            background: #1d1d1d; border: 1px solid #333; color: #fff;
+            padding: 10px 5px; border-radius: 8px; font-size: 10px; font-weight: bold;
+        }
+
+        /* КОНТЕНТ */
+        .container { padding: 15px; padding-bottom: 100px; }
+        .section { display: none; animation: f-in 0.3s ease; }
+        .active { display: block; }
+        @keyframes f-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        .card { background: var(--card); border-radius: 15px; padding: 15px; margin-bottom: 15px; border: 1px solid #222; }
+        
+        .main-btn {
+            background: var(--accent); color: #fff; border: none; width: 100%;
+            padding: 15px; border-radius: 12px; font-weight: bold; margin-top: 10px;
+        }
+
+        /* МИНЫ ГРИД */
+        .m-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 15px 0; }
+        .m-cell { aspect-ratio: 1; background: #222; border-radius: 8px; display: flex; align-items:center; justify-content:center; font-size: 1.2rem; border: 1px solid #333; }
+
+        /* КУПИТЬ ГОЛДУ */
+        input[type=range] { width: 100%; accent-color: var(--accent); }
+        select { width: 100%; padding: 12px; background: #222; color: #fff; border: 1px solid var(--accent); border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div id="loader"><h1 style="color:red">GOLDEN HUB</h1><small>LOADING...</small></div>
+
+<div id="hub-screen" style="display:none">
+    <div class="hub-btn h-sensey" onclick="initApp('SENSEY')">SENSEY</div>
+    <div class="hub-btn h-moki" onclick="initApp('MOKI')">MOKI</div>
+</div>
+
+<header>
+    <div id="app-title" class="anim-title">HUB</div>
+</header>
+
+<nav id="main-nav" style="display:none">
+    <button class="n-btn" onclick="go('home')">ГЛАВНАЯ</button>
+    <button class="n-btn" onclick="go('buy')">ПРИВАТ</button>
+    <button class="n-btn" onclick="go('mines')">МИНИ-ИГРА</button>
+    <button class="n-btn" onclick="go('shop')">КУПИТЬ G</button>
+    <button class="n-btn" onclick="go('prof')">ПРОФИЛЬ</button>
+    <button class="n-btn" onclick="openHub()">СМЕНИТЬ</button>
+</nav>
+
+<div class="container">
+    <div id="home" class="section active">
+        <div class="card">
+            <h2 id="welcome-h">WELCOME</h2>
+            <p style="font-size: 14px; color: #aaa;">Добро пожаловать в официальное приложение. Выберите раздел в меню ниже.</p>
+        </div>
+    </div>
+
+    <div id="mines" class="section">
+        <div class="card">
+            <h3>MINES GAME</h3>
+            <p>Множитель: <span id="m-mult" style="color:#0f0">0.00x</span></p>
+            <div class="m-grid" id="m-board"></div>
+            <button id="m-start" class="main-btn" onclick="startMines()">СТАВКА (10-100 G)</button>
+            <button id="m-cash" class="main-btn" style="display:none; background:#ffaa00" onclick="cashout()">ЗАБРАТЬ</button>
+        </div>
+    </div>
+
+    <div id="shop" class="section">
+        <div class="card">
+            <h3>КУПИТЬ ГОЛДУ</h3>
+            <label>Валюта:</label>
+            <select id="curr" onchange="calcGold()">
+                <option value="RUB">Рубли (₽)</option>
+                <option value="USDT">USDT (CryptoBot)</option>
+                <option value="KZT">Тенге (₸)</option>
+                <option value="UAH">Гривны (₴)</option>
+            </select>
+            <br><br>
+            <label>Кол-во: <b id="g-val">500</b> G</label>
+            <input type="range" id="g-slider" min="100" max="10000" step="100" value="500" oninput="calcGold()">
+            <div class="card" style="margin-top:15px; border: 1px dashed var(--accent)">
+                <p>К оплате: <h2 id="total" style="color:#0f0">325 ₽</h2></p>
+            </div>
+            <button class="main-btn" onclick="pay()">ОПЛАТИТЬ</button>
+        </div>
+    </div>
+
+    <div id="prof" class="section">
+        <div class="card">
+            <h3>ПРОФИЛЬ</h3>
+            <p>ID: <span id="u-id">---</span></p>
+            <p>Имя: <span id="u-name">---</span></p>
+            <p>Баланс: <span id="u-bal" style="color:gold">0</span> G</p>
+            <div id="u-access" style="display:none">
+                <hr><h4 style="color:#0f0">ДОСТУП АКТИВЕН</h4>
+                <button class="main-btn" style="background:#0088cc" onclick="toTg()">В КАНАЛ</button>
+            </div>
+            <button class="main-btn" style="background:#333" onclick="promptPromo()">ВВЕСТИ ПРОМОКОД</button>
+        </div>
+    </div>
+
+    <div id="buy" class="section">
+        <h3>ТАРИФЫ ПРИВАТА</h3>
+        <div id="offers"></div>
+    </div>
+</div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const config = {
+        "SENSEY": { color: "#ff0000", tg: "sensey_tg", link: "https://t.me/+", offers: [[1,100],[7,500],[30,1500]] },
+        "MOKI": { color: "#00ff00", tg: "moki_tg", link: "https://t.me/+", offers: [[1,150],[3,400],[10,1000]] }
+    };
+
+    let user = {
+        name: tg.initDataUnsafe?.user?.first_name || "Игрок",
+        id: tg.initDataUnsafe?.user?.id || "Браузер",
+        balance: parseInt(localStorage.getItem('bal')) || 0,
+        isAdmin: (tg.initDataUnsafe?.user?.id === 12345678 || localStorage.getItem('username') === "ADMIN_WIN")
+    };
+
+    let curOwner = "";
+    let gActive = false;
+    let gBet = 0;
+    let gSafe = 0;
+    let gMult = 0;
+
+    // Инициализация
+    window.onload = () => {
+        setTimeout(() => {
+            document.getElementById('loader').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+                openHub();
+            }, 500);
+        }, 1500);
+    };
+
+    function openHub() {
+        document.getElementById('hub-screen').style.display = 'flex';
+        document.getElementById('main-nav').style.display = 'none';
+    }
+
+    function initApp(owner) {
+        curOwner = owner;
+        document.getElementById('hub-screen').style.display = 'none';
+        document.getElementById('main-nav').style.display = 'grid';
+        document.documentElement.style.setProperty('--accent', config[owner].color);
+        document.getElementById('app-title').innerText = owner + " PRIVAT";
+        document.getElementById('welcome-h').innerText = "WELCOME TO " + owner;
+        renderOffers();
+        updateUI();
+        go('home');
+    }
+
+    function updateUI() {
+        document.getElementById('u-name').innerText = user.name;
+        document.getElementById('u-id').innerText = user.id;
+        document.getElementById('u-bal').innerText = user.balance;
+        const has = localStorage.getItem('acc_' + curOwner);
+        document.getElementById('u-access').style.display = has ? 'block' : 'none';
+    }
+
+    function go(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    // МИНЫ
+    function startMines() {
+        let b = prompt("Ставка (G):", "50");
+        gBet = parseInt(b);
+        if(!gBet || gBet < 10 || user.balance < gBet) return alert("Ошибка ставки!");
+        user.balance -= gBet;
+        gActive = true; gSafe = 0;
+        gMult = 1 + (3 * 0.03); // 1.09x
+        document.getElementById('m-start').style.display = 'none';
+        document.getElementById('m-cash').style.display = 'block';
+        document.getElementById('m-mult').innerText = gMult.toFixed(2) + "x";
+        const board = document.getElementById('m-board');
+        board.innerHTML = "";
+        for(let i=0; i<25; i++){
+            let c = document.createElement('div');
+            c.className = 'm-cell';
+            c.onclick = () => {
+                if(!gActive || c.classList.contains('open')) return;
+                let chance = 0;
+                if(gSafe === 0) chance = 15;
+                else {
+                    if(gBet >= 80) chance = 80;
+                    else if(gBet >= 50) chance = 50;
+                    else chance = 30;
+                }
+                if(user.isAdmin) chance = 0;
+
+                if(Math.random()*100 < chance) {
+                    c.innerHTML = "💣"; c.style.background = "red";
+                    gActive = false; setTimeout(() => { alert("BOOM!"); resetM(); }, 200);
+                } else {
+                    c.innerHTML = "💎"; c.classList.add('open');
+                    gSafe++; if(gSafe > 1) gMult += 0.03;
+                    document.getElementById('m-mult').innerText = gMult.toFixed(2) + "x";
+                }
+            };
+            board.appendChild(c);
+        }
+        updateUI();
+    }
+
+    function cashout() {
+        let w = Math.floor(gBet * gMult);
+        user.balance += w; alert("Выигрыш: " + w); resetM(); updateUI();
+    }
+
+    function resetM() {
+        gActive = false; document.getElementById('m-start').style.display = 'block';
+        document.getElementById('m-cash').style.display = 'none';
+        localStorage.setItem('bal', user.balance);
+    }
+
+    // МАГАЗИН ГОЛДЫ
+    function calcGold() {
+        const val = document.getElementById('g-slider').value;
+        const cur = document.getElementById('curr').value;
+        const rates = { RUB: 0.65, USDT: 0.007, KZT: 3.15, UAH: 0.28 };
+        const syms = { RUB: '₽', USDT: 'USDT', KZT: '₸', UAH: '₴' };
+        document.getElementById('g-val').innerText = val;
+        document.getElementById('total').innerText = (val * rates[cur]).toFixed(cur === 'USDT' ? 2 : 0) + " " + syms[cur];
+    }
+
+    function pay() {
+        const msg = `Покупка: ${document.getElementById('g-val').innerText}G за ${document.getElementById('total').innerText}. Ник: ${user.name}`;
+        window.location.href = `https://t.me/${config[curOwner].tg}?text=${encodeURIComponent(msg)}`;
+    }
+
+    // ПРИВАТ
+    function renderOffers() {
+        const div = document.getElementById('offers');
+        div.innerHTML = "";
+        config[curOwner].offers.forEach(o => {
+            div.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center">
+                <b>${o[0]} ДНЕЙ</b><button class="n-btn" onclick="buyPr(${o[1]})">${o[1]} G</button>
+            </div>`;
+        });
+    }
+
+    function buyPr(c) {
+        if(user.balance < c) return alert("Мало G!");
+        user.balance -= c; localStorage.setItem('bal', user.balance);
+        localStorage.setItem('acc_' + curOwner, 'true');
+        updateUI(); alert("Доступ открыт!"); go('prof');
+    }
+
+    function promptPromo() {
+        let p = prompt("Код:");
+        if(p === "GIFT") { user.balance += 100; localStorage.setItem('bal', user.balance); updateUI(); alert("+100G"); }
+    }
+
+    function toTg() { window.location.href = config[curOwner].link; }
+</script>
+
+</body>
+</html>
